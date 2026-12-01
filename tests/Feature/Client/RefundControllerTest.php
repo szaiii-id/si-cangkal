@@ -76,3 +76,16 @@ it('it_forbids_requesting_refund_for_others_booking', function () {
 
     $this->assertDatabaseCount('refunds', 0);
 });
+
+it('it_forbids_requesting_refund_for_others_booking_even_with_invalid_payload', function () {
+    $this->actingAs($this->otherClient)
+        ->post(route('client.bookings.refund', $this->booking), [
+            // Payload sengaja invalid: tanpa hardening authorize(), ini
+            // menghasilkan 302/422 validasi sebelum Policy sempat jalan.
+            'reason' => 'CANCELLATION',
+            'catatan' => '',
+        ])
+        ->assertForbidden();
+
+    $this->assertDatabaseCount('refunds', 0);
+});

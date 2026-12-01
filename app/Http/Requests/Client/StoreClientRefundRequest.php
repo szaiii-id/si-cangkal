@@ -3,14 +3,27 @@
 namespace App\Http\Requests\Client;
 
 use App\Enums\RefundReason;
+use App\Models\Booking;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreClientRefundRequest extends FormRequest
 {
+    /**
+     * Tolak booking orang lain SEBELUM validasi payload berjalan, supaya
+     * client lain mendapat 403 — bukan 302/422 dari error bag validasi.
+     * Otorisasi controller tetap dipertahankan sebagai lapisan kedua.
+     */
     public function authorize(): bool
     {
-        return $this->user()?->isClient() === true;
+        $user = $this->user();
+        $booking = $this->route('booking');
+
+        if (! $user?->isClient() || ! $booking instanceof Booking) {
+            return false;
+        }
+
+        return $user->can('view', $booking);
     }
 
     /**
