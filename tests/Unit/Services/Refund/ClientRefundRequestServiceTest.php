@@ -14,9 +14,11 @@ use App\Support\Timezone;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Mockery\MockInterface;
+use Psr\Log\LoggerInterface;
 
 uses(RefreshDatabase::class);
 
@@ -161,6 +163,7 @@ it('it_creates_pending_refund_for_eligible_booking', function () {
     });
 
     $sebelum = Refund::count();
+    $paymentNegatifSebelum = Payment::where('jumlah', '<', 0)->count();
 
     $refund = app(ClientRefundRequestService::class)->request(
         $client,
@@ -176,7 +179,9 @@ it('it_creates_pending_refund_for_eligible_booking', function () {
         ->and($refund->initiated_by_mitra)->toBeNull()
         ->and($refund->mitra_id)->toBe($mitra->id)
         ->and($refund->catatan)->toContain('[Pengajuan Client]')
-        ->and($refund->catatan)->toContain('Tidak jadi berangkat');
+        ->and($refund->catatan)->toContain('Tidak jadi berangkat')
+        // Anti-goal: uang belum bergerak sebelum mitra menyetujui.
+        ->and(Payment::where('jumlah', '<', 0)->count())->toBe($paymentNegatifSebelum);
 });
 
 it('it_rejects_ineligible_bookings', function (Closure $setupCase): void {
@@ -236,4 +241,42 @@ it('it_keeps_refund_when_notification_fails', function () {
     expect(Refund::count())->toBe($sebelum + 1)
         ->and($refund->status)->toBe(RefundStatus::PENDING)
         ->and($refund->requested_by_client)->toBe($s['client']->id);
+});
+
+it('it_logs_audit_for_client_refund_request', function () {
+    $s = createClientRefundScenario();
+
+    // Mock dispatcher agar tidak ada notifikasi sungguhan; audit tetap
+    // diverifikasi terpisah lewat channel `audit`.
+    $this->mock(NotificationDispatcherInterface::class, function (MockInterface $mock): void {
+        $mock->shouldReceive('send')->once()->andReturnNull();
+    });
+
+    $audit = Mockery::mock(LoggerInterface::class);
+    $audit->shouldReceive('info')
+        ->once()
+        ->withArgs(function (string $action, array $context) use ($s): bool {
+            return $action === 'refund.requested_by_client'
+                && ($context['actor_id'] ?? null) === $s['client']->id
+                && ($context['actor_role'] ?? null) === 'client'
+                && ($context['booking_id'] ?? null) === $s['booking']->id
+                && ($context['booking_kode'] ?? null) === $s['booking']->kode
+                && ($context['refund_id'] ?? null) !== null;
+        })
+        ->andReturnNull();
+
+    Log::shouldReceive('channel')->with('audit')->andReturn($audit);
+    Log::shouldReceive('driver')->byDefault()->andReturn($audit);
+    Log::shouldReceive('info')->byDefault()->andReturnNull();
+    Log::shouldReceive('warning')->byDefault()->andReturnNull();
+    Log::shouldReceive('error')->byDefault()->andReturnNull();
+
+    $refund = app(ClientRefundRequestService::class)->request(
+        $s['client'],
+        $s['booking'],
+        RefundReason::REQUESTED_BY_CUSTOMER,
+        'Tidak jadi berangkat',
+    );
+
+    expect($refund->status)->toBe(RefundStatus::PENDING);
 });
