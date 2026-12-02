@@ -16,6 +16,7 @@ use App\Http\Controllers\Client\CatalogController;
 use App\Http\Controllers\Client\DashboardController as ClientDashboardController;
 use App\Http\Controllers\Client\ETicketController;
 use App\Http\Controllers\Client\ProfileController as ClientProfileController;
+use App\Http\Controllers\Client\RefundController as ClientRefundController;
 use App\Http\Controllers\Client\ReviewController as ClientReviewController;
 use App\Http\Controllers\LandingPage\ContactController;
 use App\Http\Controllers\LegalController;
@@ -335,6 +336,7 @@ Route::middleware('auth')->group(function () {
                 Route::post('/{package}', [ClientBookingController::class, 'store'])->name('store');
                 Route::get('/{booking}', [ClientBookingController::class, 'show'])->name('show');
                 Route::post('/{booking}/cancel', [ClientBookingController::class, 'cancel'])->name('cancel');
+                Route::post('/{booking}/refund', [ClientRefundController::class, 'store'])->name('refund');
                 Route::post('/{booking}/upload-proof', [ClientBookingController::class, 'uploadProof'])->middleware('auth.throttle:upload-proof')->name('upload-proof');
                 Route::post('/{booking}/pay', [ClientBookingController::class, 'pay'])->middleware('throttle:10,1')->name('pay');
                 Route::get('/{booking}/payment-proof', [ClientBookingController::class, 'downloadProof'])->middleware('throttle:10,1')->name('payment-proof');

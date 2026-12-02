@@ -40,6 +40,16 @@ export const cancelBooking = (
     options?: ClientOptions,
 ) => router.post(`/client/bookings/${bookingId}/cancel`, data, options);
 
+/**
+ * Ajukan refund penuh untuk booking confirmed milik client.
+ * Backend: `Client\RefundController@store`.
+ */
+export const requestRefund = (
+    bookingId: string,
+    data: RequestPayload,
+    options?: ClientOptions,
+) => router.post(`/client/bookings/${bookingId}/refund`, data, options);
+
 export const uploadProof = (
     bookingId: string,
     data: RequestPayload,

@@ -8,7 +8,10 @@ import Show from '../Show.svelte';
 const mockRouter = vi.hoisted(() => ({
     post: vi.fn(),
     visit: vi.fn(),
+    reload: vi.fn(),
 }));
+const mockRequestRefund = vi.hoisted(() => vi.fn());
+const mockShowToast = vi.hoisted(() => vi.fn());
 const mockUpdaters = vi.hoisted(() => new Set<() => void>());
 
 // ============================================================
@@ -55,7 +58,7 @@ vi.mock('@/utils/formatDate', () => ({
 vi.mock('@/utils/duration', () => ({
     formatDurasiLong: vi.fn(() => '3 Hari 2 Malam'),
 }));
-vi.mock('@/utils/toast.svelte', () => ({ showToast: vi.fn() }));
+vi.mock('@/utils/toast.svelte', () => ({ showToast: mockShowToast }));
 vi.mock('@/utils/enums', () => ({
     paymentMetodeLabel: vi.fn((m) => m),
     bookingStatusBadge: vi.fn((s) => s),
@@ -123,6 +126,37 @@ vi.mock('@/components/booking/RefundStatusCard.svelte', () => ({
         anchor.parentNode?.insertBefore(el, anchor);
         return {};
     },
+}));
+
+vi.mock('@/components/booking/RequestRefundModal.svelte', () => ({
+    default: (anchor: Node, props: any) => {
+        const el = document.createElement('div');
+        el.setAttribute('data-testid', 'refund-modal');
+        anchor.parentNode?.insertBefore(el, anchor);
+
+        const update = () => {
+            el.innerHTML = '';
+            if (!props.open) return;
+            el.innerHTML =
+                '<button type="button" data-action="refund-confirm">Kirim Pengajuan Refund</button>';
+            const btn = el.querySelector('button');
+            if (btn) {
+                btn.onclick = () =>
+                    props.onConfirm?.({
+                        reason: 'REQUESTED_BY_CUSTOMER',
+                        catatan: 'Tidak jadi berangkat',
+                    });
+            }
+        };
+
+        update();
+        mockUpdaters.add(update);
+        return {};
+    },
+}));
+
+vi.mock('@/api/client', () => ({
+    requestRefund: mockRequestRefund,
 }));
 
 vi.mock('@/components/shared/ETicketDownloadButton.svelte', () => ({
@@ -221,6 +255,9 @@ const renderPage = (props: Record<string, unknown> = {}) =>
 describe('Client Bookings — Show Page', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockRequestRefund.mockReset();
+        mockRouter.reload.mockReset();
+        mockShowToast.mockReset();
         vi.useFakeTimers();
         mockUpdaters.clear();
     });
@@ -336,11 +373,31 @@ describe('Client Bookings — Show Page', () => {
             ).toBeInTheDocument();
         });
 
-        it('menampilkan info pembatalan via mitra jika status confirmed', () => {
-            renderPage({ booking: makeBooking({ status: 'confirmed' }) });
+        it('menampilkan info pembatalan via mitra jika status confirmed dan tanggal sudah lewat', () => {
+            renderPage({
+                booking: makeBooking({
+                    status: 'confirmed',
+                    tanggal_keberangkatan: '2020-01-01',
+                }),
+            });
             expect(
                 screen.getByText('Pembatalan via Mitra'),
             ).toBeInTheDocument();
+        });
+
+        it('tidak menampilkan info pembatalan via mitra saat pengajuan refund tersedia', () => {
+            const besok = new Date(Date.now() + 24 * 60 * 60 * 1000)
+                .toISOString()
+                .slice(0, 10);
+            renderPage({
+                booking: makeBooking({
+                    status: 'confirmed',
+                    tanggal_keberangkatan: besok,
+                }),
+            });
+            expect(
+                screen.queryByText('Pembatalan via Mitra'),
+            ).not.toBeInTheDocument();
         });
 
         it('membuka ConfirmModal saat tombol batalkan diklik', async () => {
@@ -397,6 +454,137 @@ describe('Client Bookings — Show Page', () => {
             await fireEvent.click(copyBtn);
 
             expect(writeTextMock).toHaveBeenCalledWith('123456789');
+        });
+    });
+
+    describe('Aksi Cepat — Ajukan Refund', () => {
+        const besok = new Date(Date.now() + 24 * 60 * 60 * 1000)
+            .toISOString()
+            .slice(0, 10);
+
+        it('menampilkan tombol Ajukan Refund untuk booking confirmed yang eligible', () => {
+            renderPage({
+                booking: makeBooking({
+                    status: 'confirmed',
+                    tanggal_keberangkatan: besok,
+                }),
+            });
+
+            expect(
+                screen.getByRole('button', { name: 'Ajukan Refund' }),
+            ).toBeInTheDocument();
+        });
+
+        it('tidak menampilkan tombol untuk booking yang sudah selesai', () => {
+            renderPage({
+                booking: makeBooking({
+                    status: 'completed',
+                    tanggal_keberangkatan: besok,
+                }),
+            });
+
+            expect(
+                screen.queryByRole('button', { name: 'Ajukan Refund' }),
+            ).not.toBeInTheDocument();
+        });
+
+        it('tidak menampilkan tombol bila sudah ada refund', () => {
+            renderPage({
+                booking: makeBooking({
+                    status: 'confirmed',
+                    tanggal_keberangkatan: besok,
+                }),
+                refunds: [{ id: 1, amount: '500000', status: 'PENDING' }],
+            });
+
+            expect(
+                screen.queryByRole('button', { name: 'Ajukan Refund' }),
+            ).not.toBeInTheDocument();
+        });
+
+        const renderEligible = () =>
+            renderPage({
+                booking: makeBooking({
+                    status: 'confirmed',
+                    tanggal_keberangkatan: besok,
+                }),
+            });
+
+        it('membuka modal saat tombol Ajukan Refund diklik', async () => {
+            renderEligible();
+            await syncUI();
+
+            await fireEvent.click(
+                screen.getByRole('button', { name: 'Ajukan Refund' }),
+            );
+            await syncUI();
+
+            expect(screen.getByTestId('refund-modal')).toBeInTheDocument();
+            expect(
+                screen.getByRole('button', {
+                    name: 'Kirim Pengajuan Refund',
+                }),
+            ).toBeInTheDocument();
+        });
+
+        it('mengirim payload, reload props, dan menampilkan toast saat sukses', async () => {
+            mockRequestRefund.mockImplementation((_id, _data, options: any) =>
+                options?.onSuccess?.(),
+            );
+            renderEligible();
+            await syncUI();
+
+            await fireEvent.click(
+                screen.getByRole('button', { name: 'Ajukan Refund' }),
+            );
+            await syncUI();
+            await fireEvent.click(
+                screen.getByRole('button', {
+                    name: 'Kirim Pengajuan Refund',
+                }),
+            );
+            await syncUI();
+
+            expect(mockRequestRefund).toHaveBeenCalledWith(
+                1,
+                {
+                    reason: 'REQUESTED_BY_CUSTOMER',
+                    catatan: 'Tidak jadi berangkat',
+                },
+                expect.any(Object),
+            );
+            expect(mockRouter.reload).toHaveBeenCalledWith({
+                only: ['booking', 'eticket', 'refunds', 'canReview', 'review'],
+            });
+            expect(mockShowToast).toHaveBeenCalledWith(
+                'Pengajuan refund berhasil dikirim.',
+                'success',
+            );
+        });
+
+        it('menampilkan toast gagal saat pengajuan ditolak server', async () => {
+            mockRequestRefund.mockImplementation((_id, _data, options: any) =>
+                options?.onError?.(),
+            );
+            renderEligible();
+            await syncUI();
+
+            await fireEvent.click(
+                screen.getByRole('button', { name: 'Ajukan Refund' }),
+            );
+            await syncUI();
+            await fireEvent.click(
+                screen.getByRole('button', {
+                    name: 'Kirim Pengajuan Refund',
+                }),
+            );
+            await syncUI();
+
+            expect(mockShowToast).toHaveBeenCalledWith(
+                'Pengajuan refund gagal.',
+                'error',
+            );
+            expect(mockRouter.reload).not.toHaveBeenCalled();
         });
     });
 });

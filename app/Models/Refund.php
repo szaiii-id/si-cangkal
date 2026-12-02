@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $failure_code
  * @property numeric-string|null $refund_fee_amount
  * @property int|null $initiated_by_mitra
+ * @property string|null $requested_by_client
  * @property string|null $catatan
  * @property string|null $proof_path
  * @property Carbon|null $proof_uploaded_at
@@ -35,6 +36,7 @@ use Illuminate\Support\Carbon;
  * @property-read Booking|null $booking
  * @property-read User|null $mitra
  * @property-read User|null $mitraInitiator
+ * @property-read User|null $clientRequestor
  *
  * @use HasFactory<RefundFactory>
  */
@@ -56,6 +58,7 @@ class Refund extends Model
         'failure_code',
         'refund_fee_amount',
         'initiated_by_mitra',
+        'requested_by_client',
         'catatan',
         'proof_path',
         'proof_uploaded_at',
@@ -109,6 +112,16 @@ class Refund extends Model
     public function mitraInitiator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'initiated_by_mitra');
+    }
+
+    /**
+     * Client yang mengajukan refund (null untuk refund yang dibuat mitra).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function clientRequestor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requested_by_client');
     }
 
     // ==========================================
