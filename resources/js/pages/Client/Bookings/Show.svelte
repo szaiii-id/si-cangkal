@@ -58,7 +58,9 @@
                 timeZone: timezone || 'Asia/Makassar',
             }).format(new Date());
         } catch {
-            return new Date().toISOString().slice(0, 10);
+            return new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Makassar',
+            }).format(new Date());
         }
     }
 

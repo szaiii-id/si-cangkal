@@ -66,5 +66,31 @@ describe('RequestRefundModal', () => {
 
         expect(onConfirm).not.toHaveBeenCalled();
         expect(screen.getByText(/minimal 10 karakter/i)).toBeInTheDocument();
+        expect(screen.getByLabelText('Catatan')).toHaveAttribute(
+            'aria-invalid',
+            'true',
+        );
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+    });
+
+    it('mengizinkan catatan kosong untuk alasan selain Lainnya', async () => {
+        const onConfirm = vi.fn();
+        renderModal({ onConfirm });
+
+        await fireEvent.click(
+            screen.getByRole('button', { name: 'Kirim Pengajuan' }),
+        );
+
+        expect(onConfirm).toHaveBeenCalledWith({
+            reason: 'REQUESTED_BY_CUSTOMER',
+            catatan: '',
+        });
+    });
+
+    it('mengelompokkan alasan dengan fieldset dan legend', () => {
+        renderModal();
+        expect(
+            screen.getByRole('group', { name: 'Alasan Refund' }),
+        ).toBeInTheDocument();
     });
 });
