@@ -125,6 +125,14 @@ vi.mock('@/components/booking/RefundStatusCard.svelte', () => ({
     },
 }));
 
+vi.mock('@/components/booking/RequestRefundModal.svelte', () => ({
+    default: () => ({}),
+}));
+
+vi.mock('@/api/client', () => ({
+    requestRefund: vi.fn(),
+}));
+
 vi.mock('@/components/shared/ETicketDownloadButton.svelte', () => ({
     default: (anchor: Node, props: any) => {
         const el = document.createElement('div');
@@ -397,6 +405,52 @@ describe('Client Bookings — Show Page', () => {
             await fireEvent.click(copyBtn);
 
             expect(writeTextMock).toHaveBeenCalledWith('123456789');
+        });
+    });
+
+    describe('Aksi Cepat — Ajukan Refund', () => {
+        const besok = new Date(Date.now() + 24 * 60 * 60 * 1000)
+            .toISOString()
+            .slice(0, 10);
+
+        it('menampilkan tombol Ajukan Refund untuk booking confirmed yang eligible', () => {
+            renderPage({
+                booking: makeBooking({
+                    status: 'confirmed',
+                    tanggal_keberangkatan: besok,
+                }),
+            });
+
+            expect(
+                screen.getByRole('button', { name: 'Ajukan Refund' }),
+            ).toBeInTheDocument();
+        });
+
+        it('tidak menampilkan tombol untuk booking yang sudah selesai', () => {
+            renderPage({
+                booking: makeBooking({
+                    status: 'completed',
+                    tanggal_keberangkatan: besok,
+                }),
+            });
+
+            expect(
+                screen.queryByRole('button', { name: 'Ajukan Refund' }),
+            ).not.toBeInTheDocument();
+        });
+
+        it('tidak menampilkan tombol bila sudah ada refund', () => {
+            renderPage({
+                booking: makeBooking({
+                    status: 'confirmed',
+                    tanggal_keberangkatan: besok,
+                }),
+                refunds: [{ id: 1, amount: '500000', status: 'PENDING' }],
+            });
+
+            expect(
+                screen.queryByRole('button', { name: 'Ajukan Refund' }),
+            ).not.toBeInTheDocument();
         });
     });
 });

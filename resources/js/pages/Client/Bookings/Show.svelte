@@ -7,6 +7,8 @@
     import ParticipantList from '@/components/booking/ParticipantList.svelte';
     import PaymentHistory from '@/components/booking/PaymentHistory.svelte';
     import RefundStatusCard from '@/components/booking/RefundStatusCard.svelte';
+    import RequestRefundModal from '@/components/booking/RequestRefundModal.svelte';
+    import { requestRefund } from '@/api/client';
     import ETicketDownloadButton from '@/components/shared/ETicketDownloadButton.svelte';
     import StarRating from '@/components/review/StarRating.svelte';
 
@@ -49,6 +51,24 @@
     let selectedMethod = $state<'online' | 'transfer' | null>(null);
     let latestRefund = $derived(refunds.length > 0 ? refunds[0] : null);
     let statusDescription = $derived(getBookingStatusDescription(booking.status));
+
+    function hariIniDi(timezone: string): string {
+        try {
+            return new Intl.DateTimeFormat('en-CA', {
+                timeZone: timezone || 'Asia/Makassar',
+            }).format(new Date());
+        } catch {
+            return new Date().toISOString().slice(0, 10);
+        }
+    }
+
+    let canRequestRefund = $derived(
+        (booking.status === 'confirmed' || booking.status === 'payment_verified') &&
+            refunds.length === 0 &&
+            !!booking.tanggal_keberangkatan &&
+            booking.tanggal_keberangkatan >=
+                hariIniDi(booking.package?.timezone ?? 'Asia/Makassar'),
+    );
 
     // ==========================================
     // NORMALISASI REKENING (Hanya untuk rekening bank)
@@ -111,6 +131,40 @@
             .catch(() => {
                 showToast('Gagal copy. Silakan copy manual.', 'error');
             });
+    }
+
+    // ==========================================
+    // PENGAJUAN REFUND
+    // ==========================================
+
+    let showRefundModal = $state(false);
+    let refundProcessing = $state(false);
+    let refundError = $state<string | null>(null);
+
+    function ajukanRefund(data: {
+        reason: 'REQUESTED_BY_CUSTOMER' | 'DUPLICATE' | 'OTHERS';
+        catatan: string;
+    }) {
+        refundError = null;
+        refundProcessing = true;
+
+        requestRefund(booking.id, data, {
+            onSuccess: () => {
+                showRefundModal = false;
+                showToast('Pengajuan refund berhasil dikirim.', 'success');
+                router.reload({
+                    only: ['booking', 'eticket', 'refunds', 'canReview', 'review'],
+                });
+            },
+            onError: () => {
+                refundError =
+                    'Pengajuan gagal. Periksa kembali isian Anda lalu coba lagi.';
+                showToast('Pengajuan refund gagal.', 'error');
+            },
+            onFinish: () => {
+                refundProcessing = false;
+            },
+        });
     }
 
     // ==========================================
@@ -553,7 +607,18 @@
                 <div class="bg-white rounded-[2rem] border border-gray-100 shadow-sm p-5">
                     <h3 class="text-[10px] font-extrabold text-gray-500 uppercase tracking-widest mb-3">Aksi Cepat</h3>
                     
-                    {#if canCancel}
+                    {#if canRequestRefund}
+                        <button
+                            type="button"
+                            onclick={() => {
+                                refundError = null;
+                                showRefundModal = true;
+                            }}
+                            class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-sun-dark text-white font-bold text-sm hover:opacity-90 transition-[transform,box-shadow,background-color,border-color,color,opacity] shadow-sm"
+                        >
+                            Ajukan Refund
+                        </button>
+                    {:else if canCancel}
                         <button
                             type="button"
                             onclick={openCancelModal}
@@ -594,4 +659,12 @@
     confirmLabel="Ya, Batalkan"
     processing={cancelProcessing}
     onConfirm={cancelBooking}
+/>
+
+<RequestRefundModal
+    bind:open={showRefundModal}
+    bookingKode={booking.kode}
+    processing={refundProcessing}
+    error={refundError}
+    onConfirm={ajukanRefund}
 />
