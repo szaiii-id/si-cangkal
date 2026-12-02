@@ -55,10 +55,12 @@
     function kirim() {
         const bersih = catatan.trim();
 
-        if (
-            (reason === 'OTHERS' && bersih.length === 0) ||
-            (bersih.length > 0 && bersih.length < 10)
-        ) {
+        if (reason === 'OTHERS' && bersih.length === 0) {
+            localError = 'Catatan wajib diisi untuk alasan Lainnya.';
+            return;
+        }
+
+        if (bersih.length > 0 && bersih.length < 10) {
             localError = 'Catatan wajib diisi minimal 10 karakter.';
             return;
         }
@@ -75,9 +77,11 @@
 
         if (event.key !== 'Tab' || !modalRef) return;
 
-        const focusable = modalRef.querySelectorAll<HTMLElement>(
-            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-        );
+        const focusable = Array.from(
+            modalRef.querySelectorAll<HTMLElement>(
+                'button, [href], input, select, textarea, [tabindex]',
+            ),
+        ).filter((element) => element.tabIndex >= 0);
         if (focusable.length === 0) return;
 
         const pertama = focusable[0];

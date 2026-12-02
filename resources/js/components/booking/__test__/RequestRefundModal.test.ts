@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { describe, it, expect, vi } from 'vitest';
 import RequestRefundModal from '../RequestRefundModal.svelte';
 
@@ -92,5 +93,48 @@ describe('RequestRefundModal', () => {
         expect(
             screen.getByRole('group', { name: 'Alasan Refund' }),
         ).toBeInTheDocument();
+    });
+
+    it('mengharuskan catatan untuk alasan Lainnya', async () => {
+        const onConfirm = vi.fn();
+        renderModal({ onConfirm });
+
+        await fireEvent.click(screen.getByLabelText('Lainnya'));
+        await fireEvent.click(
+            screen.getByRole('button', { name: 'Kirim Pengajuan' }),
+        );
+
+        expect(onConfirm).not.toHaveBeenCalled();
+        expect(
+            screen.getByText('Catatan wajib diisi untuk alasan Lainnya.'),
+        ).toBeInTheDocument();
+    });
+
+    it('memfokuskan tombol Batal saat modal dibuka', async () => {
+        renderModal();
+        await tick();
+
+        expect(screen.getByRole('button', { name: 'Batal' })).toHaveFocus();
+    });
+
+    it('membungkus fokus ke tombol terakhir saat Shift+Tab dari elemen pertama', async () => {
+        renderModal();
+        await tick();
+
+        screen.getByLabelText('Permintaan Client').focus();
+        await fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
+
+        expect(
+            screen.getByRole('button', { name: 'Kirim Pengajuan' }),
+        ).toHaveFocus();
+    });
+
+    it('menutup modal saat Escape ditekan', async () => {
+        renderModal();
+        await tick();
+
+        await fireEvent.keyDown(window, { key: 'Escape' });
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 });
