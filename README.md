@@ -1,21 +1,140 @@
-# SI-CANGKAL
+<div align="center">
+  <img src="docs/screenshots/landing.jpg" alt="SI-CANGKAL — Sinergi Pariwisata Banua" width="100%" />
+</div>
 
-Aplikasi pemesanan paket wisata berbasis web dengan tiga peran: **admin**, **mitra** (penyedia paket), dan **client** (pemesan). Client mencari paket di katalog, melakukan booking dan upload bukti transfer; mitra memverifikasi pembayaran dan menjalankan trip; admin memantau seluruh transaksi dan laporan.
+<h1 align="center">SI-CANGKAL</h1>
 
-## Arsitektur singkat
+<p align="center">
+  <strong>Sinergi Pariwisata Banua.</strong><br />
+  Platform pemesanan paket wisata untuk <b>client</b>, <b>mitra</b>, dan <b>admin</b> —
+  dari katalog, pembayaran, E-Ticket QR, sampai laporan dan pencairan dana mitra.
+</p>
+
+<p align="center">
+  <img alt="Laravel 13" src="https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white" />
+  <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white" />
+  <img alt="Inertia v3" src="https://img.shields.io/badge/Inertia-v3-9553E9" />
+  <img alt="Tailwind CSS v4" src="https://img.shields.io/badge/Tailwind-v4-06B6D4?logo=tailwindcss&logoColor=white" />
+  <img alt="PostgreSQL 16" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white" />
+  <img alt="Bun" src="https://img.shields.io/badge/Bun-1.4-000000?logo=bun&logoColor=white" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/szaiii-id/si-cangkal/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/szaiii-id/si-cangkal/actions/workflows/tests.yml/badge.svg?branch=main" /></a>
+  <a href="https://github.com/szaiii-id/si-cangkal/actions/workflows/e2e.yml"><img alt="E2E" src="https://github.com/szaiii-id/si-cangkal/actions/workflows/e2e.yml/badge.svg?branch=main" /></a>
+</p>
+
+<p align="center">
+  <a href="#screenshot">Screenshot</a> ·
+  <a href="#sorotan-fitur">Fitur</a> ·
+  <a href="#tiga-peran-satu-alur">Peran</a> ·
+  <a href="#alur-aplikasi">Alur</a> ·
+  <a href="#tech-stack">Tech stack</a> ·
+  <a href="#mulai-cepat">Mulai cepat</a> ·
+  <a href="#testing--quality-gate">Testing</a> ·
+  <a href="#deployment">Deployment</a>
+</p>
+
+---
+
+## Sorotan fitur
+
+| Fitur                 | Untuk         | Ringkasan                                                                              |
+| --------------------- | ------------- | -------------------------------------------------------------------------------------- |
+| Katalog & ulasan      | Client        | Pencarian, filter kategori, rating, dan ulasan dari trip yang sudah selesai             |
+| Booking & E-Ticket    | Client        | Kode booking unik, E-Ticket QR, dan halaman verifikasi publik tanpa login               |
+| Pembayaran            | Client, Mitra | Xendit Test Mode (Payment Session + webhook) atau transfer manual ke rekening mitra     |
+| Manajemen trip        | Mitra         | Rencana harian, manifest peserta, dan penandaan trip selesai                            |
+| Refund                | Client, Mitra | Pengajuan dari sisi client, refund gateway sebelum payout, bukti transfer untuk manual  |
+| Pencairan dana        | Mitra         | Payout otomatis ke rekening mitra setelah trip selesai                                  |
+| Laporan               | Mitra, Admin  | Pendapatan, kinerja mitra, export PDF dan Excel                                         |
+| Notifikasi            | Semua         | In-app + push FCM, dikirim lewat job antrean `after_commit`                             |
+| Keamanan              | Semua         | Policy per resource, rate limit, audit log, dan webhook yang terverifikasi              |
+| Aksesibilitas         | Semua         | Target WCAG AA; axe scan berjalan di suite E2E                                          |
+
+## Screenshot
+
+<p align="center">
+  <img src="docs/screenshots/tour.gif" alt="Tur singkat aplikasi SI-CANGKAL" width="100%" />
+  <br />
+  <sub>Tur singkat: landing → katalog → booking → dashboard mitra → dashboard admin.</sub>
+</p>
+
+**Client** — katalog, detail paket, booking, dan dashboard.
+
+| Dashboard client                                           | Katalog paket                                       |
+| ---------------------------------------------------------- | --------------------------------------------------- |
+| ![Dashboard client](docs/screenshots/client-dashboard.jpg) | ![Katalog paket](docs/screenshots/client-catalog.jpg) |
+
+| Detail paket                                     | Booking & pembayaran                              |
+| ------------------------------------------------ | ------------------------------------------------- |
+| ![Detail paket](docs/screenshots/client-package.jpg) | ![Booking](docs/screenshots/client-booking.jpg) |
+
+**Mitra** — kelola paket, trip, dan penerimaan booking.
+
+| Dashboard mitra                                          | Paket wisata                                        |
+| -------------------------------------------------------- | --------------------------------------------------- |
+| ![Dashboard mitra](docs/screenshots/mitra-dashboard.jpg) | ![Paket mitra](docs/screenshots/mitra-packages.jpg) |
+
+| Detail trip & manifest                             | Booking masuk                                        |
+| -------------------------------------------------- | ----------------------------------------------------- |
+| ![Detail trip](docs/screenshots/mitra-trip.jpg)    | ![Booking masuk](docs/screenshots/mitra-bookings.jpg) |
+
+**Admin** — monitoring transaksi dan laporan.
+
+| Dashboard admin                                             | Laporan pendapatan                                          |
+| ----------------------------------------------------------- | ----------------------------------------------------------- |
+| ![Dashboard admin](docs/screenshots/admin-dashboard.jpg)    | ![Laporan pendapatan](docs/screenshots/admin-reports.jpg)   |
+
+**Halaman publik & pembayaran** — E-Ticket QR, invoice, dan checkout Xendit Test Mode.
+
+| Verifikasi E-Ticket                                         | Invoice publik                                              |
+| ----------------------------------------------------------- | ----------------------------------------------------------- |
+| ![Verifikasi E-Ticket](docs/screenshots/eticket.jpg)        | ![Invoice](docs/screenshots/invoice.jpg)                    |
+
+<p align="center">
+  <img src="docs/screenshots/xendit-checkout.jpg" alt="Checkout Xendit Test Mode" width="72%" />
+</p>
+
+**Mobile** — layout responsif untuk client dan mitra.
+
+<p align="center">
+  <img src="docs/screenshots/mobile-landing.jpg" alt="Landing mobile" width="23%" />
+  <img src="docs/screenshots/mobile-dashboard.jpg" alt="Dashboard client mobile" width="23%" />
+  <img src="docs/screenshots/mobile-catalog.jpg" alt="Katalog mobile" width="23%" />
+  <img src="docs/screenshots/mobile-booking.jpg" alt="Booking mobile" width="23%" />
+</p>
+
+<sub>Screenshot diambil dari aplikasi yang berjalan dengan data <code>TestSeeder</code>. Angka dan nama pada gambar adalah data demo.</sub>
+
+## Tiga peran, satu alur
+
+| Peran      | Yang bisa dilakukan                                                                                                                          |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Client** | Cari paket, booking, bayar, ajukan refund, beri ulasan, unduh E-Ticket                                                                       |
+| **Mitra**  | Onboarding + rekening bank, kelola paket, verifikasi pembayaran, jalankan trip, unggah bukti refund, terima payout                            |
+| **Admin**  | Pantau user, booking, trip, refund, dan laporan. Untuk refund, admin bersifat **monitoring-only** (tidak approve/reject)                      |
+
+## Alur aplikasi
 
 ```mermaid
 flowchart TD
-    A[Client: pilih paket di katalog] --> B[Buat booking]
-    B --> C[Upload bukti transfer]
-    C --> D[Mitra verifikasi pembayaran]
-    D --> E[Event BookingConfirmed]
-    E --> F[CreateTripForBooking<br/>Trip berstatus scheduled]
-    F --> G[GenerateETicketJob]
-    F --> H[Scheduler: trip active]
-    H --> I[Mitra menandai trip selesai]
-    I --> J[Client memberi review: bintang + pesan]
-    J --> K[Katalog menampilkan rating & ulasan]
+    A[Client memilih paket] --> B[Buat booking]
+    B --> C{Metode pembayaran}
+    C -->|Xendit| D[Payment Session]
+    D --> E[Webhook terverifikasi]
+    E --> F[Booking confirmed]
+    C -->|Transfer manual| G[Upload bukti transfer]
+    G --> H[Mitra verifikasi]
+    H --> F
+    F --> I[Event BookingConfirmed]
+    I --> J[CreateTripForBooking<br/>Trip + TripDay]
+    J --> K[GenerateETicketJob]
+    J --> L[Scheduler aktivasi trip]
+    L --> M[Mitra menandai trip selesai]
+    M --> N[Client memberi ulasan]
+    N --> O[Katalog menampilkan rating]
+    M --> P[Payout ke rekening mitra]
 ```
 
 Alur request mengikuti lapisan:
@@ -41,7 +160,7 @@ Notifikasi in-app/Push FCM ditangani `NotificationDispatcher` (push diantrekan s
 | PDF              | DomPDF (Blade di `resources/views/pdf` dan `resources/views/reports`) |
 | Notifikasi       | Firebase Cloud Messaging + tabel `notifications`                      |
 
-## Quick start (lokal)
+## Mulai cepat
 
 ```bash
 composer install
@@ -64,7 +183,7 @@ Aplikasi tersedia di `http://localhost:8000`.
 
 > **Catatan queue:** jalankan queue worker saat mengerjakan E-Ticket atau notifikasi. `composer dev` sudah menjalankannya.
 
-## Environment variables
+## Konfigurasi
 
 Sumber kebenaran adalah `.env.example`. Variabel yang paling sering diubah:
 
@@ -85,7 +204,8 @@ Sumber kebenaran adalah `.env.example`. Variabel yang paling sering diubah:
 
 Zona waktu: DB menyimpan **UTC**. Untuk logika "hari ini"/"sekarang" pakai `App\Support\Timezone`, **jangan** `now()` langsung. Timezone user/trip berformat IANA; default `Asia/Makassar`.
 
-### Xendit Test Mode
+<details>
+<summary><strong>Xendit Test Mode — konfigurasi dan alur pembayaran</strong></summary>
 
 Aplikasi memakai **Xendit Test Mode (sandbox)**. Semua fitur yang dipakai tersedia **tanpa KYC, tanpa XenPlatform, dan tanpa aktivasi channel**: Payment Session, webhook, refund, dan payout ke rekening mitra.
 
@@ -130,59 +250,12 @@ Flag `XENDIT_INSTANT_PAYOUT_ENABLED=true` memindah trigger payout ke saat webhoo
 
 E2E `e2e/payment/xendit-payment.spec.ts` menguji alur checkout ke halaman Xendit Test Mode, lalu mengirim payload webhook bertanda tangan ke endpoint aplikasi (bukan webhook yang dipicu Xendit). Spec ini **skip** kecuali `XENDIT_E2E_ENABLED=true` dan `XENDIT_CALLBACK_TOKEN` terisi. Untuk pembuktian penuh dengan webhook asli dari Xendit, jalankan manual dengan tunnel aktif dan verifikasi status `SETTLED` di database.
 
-## Testing & quality gate
+</details>
 
-```bash
-# Backend
-php artisan test                      #seluruh Pest
-php artisan test --filter=BookingControllerTest
-composer test                         #config:clear -> Pint -> PHPStan -> Pest
+## Arsitektur
 
-# Frontend
-bun run test                          #Vitest (jsdom)
-bun run check                         #format + lint (type-aware)
-bun run types:check                   #svelte-check — beda dengan composer types:check
-composer types:check                  #PHPStan level 7
-
-# E2E — WAJIB build dulu karena Playwright menyajikan public/build
-bun run build
-bun run test:e2e
-bun run test:e2e e2e/auth/login.spec.ts --project=chromium
-bun run test:e2e:shard:4
-bun run test:e2e:rate-limit
-
-# E2E pembayaran Xendit Test Mode (butuh tunnel + kredensial test)
-bun run test:e2e e2e/payment/xendit-payment.spec.ts --project=chromium
-```
-
-`bun run check` **bukan** `svelte-check`; keduanya harus dijalankan. Komponen di `resources/js/components/ui/*` dikecualikan dari format/lint Vite+.
-
-Sebelum selesai mengerjakan fitur backend/frontend, jalankan: `bun run check`, `bun run types:check`, `bun run test`, dan `composer test`.
-
-### CI otomatis
-
-Perintah tersebut juga dijalankan GitHub Actions setiap push/PR ke `main`:
-
-- `.github/workflows/tests.yml` — Pint, PHPStan, `bun run check`, `bun run types:check`, Pest (dengan Postgres 16), Vitest, dan audit dependency. **Semua gate bersifat blocking.** `bun run audit:check` memakai allowlist advisori yang tercatat dan kedaluwarsa di `scripts/audit-check.ts`.
-- `.github/workflows/e2e.yml` — Playwright chromium/firefox/webkit + rate-limit, lengkap dengan upload report
-
-Versi Bun di CI dipaku (`1.4.2`, variabel `BUN_VERSION`) agar perubahan rilis Bun tidak memecah build tanpa perubahan kode.
-
-`.github/dependabot.yml` memantau pembaruan GitHub Actions, Composer, JavaScript/Bun, dan Docker setiap minggu.
-
-### Catatan E2E
-
-- `.env.testing` sudah ter-commit dan dipakai Pest serta E2E.
-- Playwright menyalakan `php -S` sendiri di `http://localhost:8000` dan **menolak** server yang sudah berjalan.
-- Host harus `localhost`, **bukan** `127.0.0.1` (support check FCM).
-- Butuh klien `psql` dan user DB dengan hak `CREATEDB`.
-- Butuh file service account Firebase di `storage/app/firebase/` (gitignored; CI menulis dummy).
-- `QUEUE_CONNECTION=sync` dipaksakan agar generasi E-Ticket deterministik—jangan diubah.
-- WebKit hanya berjalan saat `CI=true`.
-- Endpoint `/_test/*` hanya ada saat `APP_ENV=testing`.
-- Detail lengkap: [`e2e/README.md`](e2e/README.md).
-
-## Struktur direktori inti
+<details>
+<summary><strong>Struktur direktori inti</strong></summary>
 
 ```
 app/
@@ -217,12 +290,76 @@ e2e/                           # Playwright
 docker/postgres/init/          # inisialisasi DB testing saat container pertama dibuat
 ```
 
+</details>
+
 Dua aturan frontend yang mudah terlewat:
 
 - Halaman Inertia memakai nama **path-based**, mis. `Inertia::render('Client/Bookings/Show')`.
 - File di `resources/js/{actions,routes,wayfinder}` dihasilkan Wayfinder dan **gitignored**—jangan diedit. Regenerate setelah route/controller berubah dengan `php artisan wayfinder:generate --with-form`.
 
-## Deployment singkat
+Detail penting lain:
+
+- **Timezone:** DB menyimpan UTC; gunakan `App\Support\Timezone` untuk semua logika "hari ini"/"sekarang".
+- **Locking:** gunakan `findByIdForUpdate` pada Booking/Refund/Trip, cek ulang status di dalam transaksi, dan jalankan efek samping setelah commit.
+- **Security helpers:** `App\Support\LikeEscaper` untuk pencarian `LIKE` dan `App\Support\AuditLogger` untuk aksi sensitif.
+- **E-Ticket publik:** `GET /e-tickets/{uuid}` adalah halaman Blade non-Inertia, login-free, throttled, dan hanya menampilkan data yang disamarkan.
+
+## Testing & quality gate
+
+```bash
+# Backend
+php artisan test                      # seluruh Pest
+php artisan test --filter=BookingControllerTest
+composer test                         # config:clear -> Pint -> PHPStan -> Pest
+
+# Frontend
+bun run test                          # Vitest (jsdom)
+bun run check                         # format + lint (type-aware)
+bun run types:check                   # svelte-check — beda dengan composer types:check
+composer types:check                  # PHPStan level 7
+
+# E2E — WAJIB build dulu karena Playwright menyajikan public/build
+bun run build
+bun run test:e2e
+bun run test:e2e e2e/auth/login.spec.ts --project=chromium
+bun run test:e2e:shard:4
+bun run test:e2e:rate-limit
+
+# E2E pembayaran Xendit Test Mode (butuh tunnel + kredensial test)
+bun run test:e2e e2e/payment/xendit-payment.spec.ts --project=chromium
+```
+
+`bun run check` **bukan** `svelte-check`; keduanya harus dijalankan. Komponen di `resources/js/components/ui/*` dikecualikan dari format/lint Vite+.
+
+Sebelum selesai mengerjakan fitur backend/frontend, jalankan: `bun run check`, `bun run types:check`, `bun run test`, dan `composer test`.
+
+### CI otomatis
+
+Perintah tersebut juga dijalankan GitHub Actions setiap push/PR ke `main`:
+
+- `.github/workflows/tests.yml` — Pint, PHPStan, `bun run check`, `bun run types:check`, Pest (dengan Postgres 16), Vitest, dan audit dependency. **Semua gate bersifat blocking.** `bun run audit:check` memakai allowlist advisori yang tercatat dan kedaluwarsa di `scripts/audit-check.ts`.
+- `.github/workflows/e2e.yml` — Playwright chromium/firefox/webkit + rate-limit, lengkap dengan upload report.
+
+Versi Bun di CI dipaku (`1.4.2`, variabel `BUN_VERSION`) agar perubahan rilis Bun tidak memecah build tanpa perubahan kode.
+
+`.github/dependabot.yml` memantau pembaruan GitHub Actions, Composer, JavaScript/Bun, dan Docker setiap minggu.
+
+<details>
+<summary><strong>Catatan E2E</strong></summary>
+
+- `.env.testing` sudah ter-commit dan dipakai Pest serta E2E.
+- Playwright menyalakan `php -S` sendiri di `http://localhost:8000` dan **menolak** server yang sudah berjalan.
+- Host harus `localhost`, **bukan** `127.0.0.1` (support check FCM).
+- Butuh klien `psql` dan user DB dengan hak `CREATEDB`.
+- Butuh file service account Firebase di `storage/app/firebase/` (gitignored; CI menulis dummy).
+- `QUEUE_CONNECTION=sync` dipaksakan agar generasi E-Ticket deterministik—jangan diubah.
+- WebKit hanya berjalan saat `CI=true`.
+- Endpoint `/_test/*` hanya ada saat `APP_ENV=testing`.
+- Detail lengkap: [`e2e/README.md`](e2e/README.md).
+
+</details>
+
+## Deployment
 
 ```bash
 bun run build
@@ -232,7 +369,7 @@ php artisan view:cache
 php artisan migrate --force
 ```
 
-Pastikan `APP_DEBUG=false`, HTTPS dipaksakan otomatis di production, dan `MAIL_MAILER=brevo` + `BREVO_API_KEY` terisi. **Password tidak pernah ditulis ke log**: admin mengatur password sendiri lewat tautan reset yang dikirim Brevo ( seeder produksi dapat memakai `ADMIN_PROD_PASSWORD`).
+Pastikan `APP_DEBUG=false`, HTTPS dipaksakan otomatis di production, dan `MAIL_MAILER=brevo` + `BREVO_API_KEY` terisi. **Password tidak pernah ditulis ke log**: admin mengatur password sendiri lewat tautan reset yang dikirim Brevo (seeder produksi dapat memakai `ADMIN_PROD_PASSWORD`).
 
 ### Proses background di VPS/cPanel
 
@@ -244,3 +381,17 @@ Pastikan `APP_DEBUG=false`, HTTPS dipaksakan otomatis di production, dan `MAIL_M
 - **Health check** untuk UptimeRobot: `GET /health/ready` (200 bila DB sehat dan tidak ada job gagal dalam 1 jam terakhir; 503 bila tidak). Jangan memakai `/up` saja karena hanya mengecek framework.
 - **Alert job gagal**: isi `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` bila ingin notifikasi Telegram. Tanpa keduanya, kegagalan tetap tercatat di kanal `audit`.
 - **File upload** memakai dua bucket Cloudflare R2 (`R2_PRIVATE_BUCKET` untuk bukti, `R2_PUBLIC_BUCKET` untuk cover/logo). Untuk produksi, sebaiknya `R2_PUBLIC_URL` memakai custom domain Cloudflare, bukan URL `r2.dev`.
+
+## Dokumentasi
+
+- [`e2e/README.md`](e2e/README.md) — panduan lengkap Playwright, fixture, dan sharding.
+- [`docs/superpowers/specs`](docs/superpowers/specs) — desain fitur besar (payment gateway, refund, trust & retention, UUID).
+- [`docs/superpowers/plans`](docs/superpowers/plans) — rencana implementasi per fitur.
+- [`AGENTS.example.md`](AGENTS.example.md) — konvensi kerja untuk kontributor dan AI agent.
+
+---
+
+<p align="center">
+  <sub>Dibangun dengan Laravel, Inertia, Svelte, Tailwind CSS, dan PostgreSQL.</sub><br />
+  <sub>© SI-CANGKAL — Sistem Informasi Capaian Akselerasi Networking Global Kerjasama dan Lokal Kemitraan Pariwisata.</sub>
+</p>

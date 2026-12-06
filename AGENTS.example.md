@@ -14,7 +14,7 @@ php artisan migrate
 php artisan wayfinder:generate --with-form
 ```
 
-- Use **Bun** (`bun.lock`; CI runs `bun install --frozen-lockfile`). `pnpm-workspace.yaml` is unused and `composer setup` also uses Bun — prefer the explicit commands above.
+- Use **Bun** (`bun.lock`; CI runs `bun install --frozen-lockfile`). `composer setup` also uses Bun — prefer the explicit commands above.
 - Frontend tooling is **Vite+** (`vp`), not plain Vite. Use the `bun run` scripts.
 - PostgreSQL is mandatory: migrations use `jsonb`, and tests/E2E use `.env.testing`. Do not switch to SQLite.
 - `composer dev` runs `php artisan dev`: serve + queue:listen + pail + Vite. Keep a queue worker running when working on E-Ticket or notification flows.
